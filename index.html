@@ -111,12 +111,15 @@ function show(fresh){const g=saved.g,p=score(g),c=friend(),col=p>=75?'#177a45':p
  const tick=()=>{const x=new Date(),s=Math.max(0,(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-x)/1000|0);if(!s)return location.reload();$('cd').textContent=[s/3600|0,s%3600/60|0,s%60].map(z=>String(z).padStart(2,'0')).join(':')};tick();setInterval(tick,1000)}
 /* anonymous counters, read by stats.html. Nothing about the player is sent. */
 try{if(location.search==='?me')localStorage.setItem('deadon-nocount','1')}catch(e){}
-const NS='deadon-antiquali11-v2',on=/github\.io$|^(www\.)?deadon/.test(location.hostname);
+const NS='deadon-antiquali11-v3',bot=navigator.webdriver||/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse/i.test(navigator.userAgent),on=!bot&&/github\.io$|^(www\.)?deadon/.test(location.hostname);
 function hit(k){try{if(on&&!localStorage.getItem('deadon-nocount'))fetch('https://abacus.jasoncameron.dev/hit/'+NS+'/'+k,{cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
 const stampDay=`${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}`;
+/* a visit counts once the page has really been on screen for a second */
+let counted=0;const count=()=>{if(counted||document.visibilityState!=='visible')return;counted=1;
 hit('visits');hit('day-'+stampDay);
 try{if(!localStorage.getItem('deadon-seen')){hit('people');if(on)localStorage.setItem('deadon-seen','1')}}catch(e){}
-{const f=location.search.slice(1);if(f==='ig'||f==='yt')hit('from-'+f);else if(friend())hit('from-friend')}
+{const f=location.search.slice(1);if(f==='ig'||f==='yt')hit('from-'+f);else if(friend())hit('from-friend')}};
+const wait=()=>setTimeout(count,1000);wait();document.addEventListener('visibilitychange',wait);
 const go=()=>saved&&saved.day===day?show(false):ask();
 const hot=window.claude&&window.claude.hot;go();
 if(hot){hot.snapshot&&hot.snapshot(()=>({v:$('g')?$('g').value:''}));hot.ready&&hot.ready(d=>{if(d&&d.v&&$('g'))$('g').value=d.v})}
