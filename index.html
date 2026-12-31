@@ -110,7 +110,8 @@ function show(fresh){const g=saved.g,p=score(g),c=friend(),col=p>=75?'#177a45':p
  if(fresh&&p>=90)for(let k=0;k<40;k++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${k*37%100}vw;background:${['#1d1b18','#d2321e','#177a45','#2a63c4'][k%4]};animation-delay:${k%14/18}s`;document.body.append(b);setTimeout(()=>b.remove(),2800)}
  const tick=()=>{const x=new Date(),s=Math.max(0,(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-x)/1000|0);if(!s)return location.reload();$('cd').textContent=[s/3600|0,s%3600/60|0,s%60].map(z=>String(z).padStart(2,'0')).join(':')};tick();setInterval(tick,1000)}
 /* anonymous counters, read by stats.html. Nothing about the player is sent. */
-const NS='deadon-antiquali11',on=/github\.io$|^(www\.)?deadon/.test(location.hostname);
+try{if(location.search==='?me')localStorage.setItem('deadon-nocount','1')}catch(e){}
+const NS='deadon-antiquali11-v2',on=/github\.io$|^(www\.)?deadon/.test(location.hostname);
 function hit(k){try{if(on&&!localStorage.getItem('deadon-nocount'))fetch('https://abacus.jasoncameron.dev/hit/'+NS+'/'+k,{cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
 const stampDay=`${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}`;
 hit('visits');hit('day-'+stampDay);

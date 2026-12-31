@@ -13,12 +13,13 @@ button{font:20px Hand,cursive;background:#fffdf6;color:var(--ink);border:3px sol
 <div class="card"><div class="m">Last 14 days</div><div id="d"></div></div>
 <div class="card"><p id="me"></p><button id="x"></button><p class="m" id="e" style="margin-top:10px">Numbers update when you reload.</p></div></main>
 <script>{
-const $=i=>document.getElementById(i),NS='deadon-antiquali11',f=v=>v===null?'?':v.toLocaleString('en-US');
+const $=i=>document.getElementById(i),NS='deadon-antiquali11-v2',f=v=>v===null?'?':v.toLocaleString('en-US');
 const get=async k=>{try{const r=await fetch('https://abacus.jasoncameron.dev/get/'+NS+'/'+k,{cache:'no-store'});if(r.status===404)return 0;if(!r.ok)throw 0;return (await r.json()).value}catch(e){$('e').textContent='The counter did not answer. Try again in a minute.';return null}};
 const key=d=>`day-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 (async()=>{for(const k of['visits','people','guesses','from-friend','from-ig','from-yt'])$(k).textContent=f(await get(k));
  const days=[];for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()-i);if(d<new Date(2026,11,31))break;days.push([d,await get(key(d))]);await new Promise(r=>setTimeout(r,120));
   if(!i){$('t').textContent=f(days[0][1]);$('gb').style.width=Math.min(100,(days[0][1]||0)/10)+'%'}}
  const m=Math.max(1,...days.map(x=>x[1]||0));$('d').innerHTML=days.map(([d,v])=>`<div class="r"><span>${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><i style="width:${(v||0)/m*100}%"></i><b>${f(v)}</b></div>`).join('')})();
-const me=()=>{let o=0;try{o=localStorage.getItem('deadon-nocount')}catch(e){}$('me').textContent=o?'Your own visits on this device are not counted.':'Your own visits on this device are being counted.';$('x').textContent=o?'Count me again':'Don’t count my visits';$('x').onclick=()=>{try{o?localStorage.removeItem('deadon-nocount'):localStorage.setItem('deadon-nocount','1')}catch(e){}me()}};me();
+try{if(!localStorage.getItem('deadon-countme'))localStorage.setItem('deadon-nocount','1')}catch(e){}
+const me=()=>{let o=0;try{o=localStorage.getItem('deadon-nocount')}catch(e){}$('me').textContent=o?'Your own visits on this device are not counted.':'Your own visits on this device are being counted.';$('x').textContent=o?'Count me again':'Don’t count my visits';$('x').onclick=()=>{try{if(o){localStorage.removeItem('deadon-nocount');localStorage.setItem('deadon-countme','1')}else{localStorage.setItem('deadon-nocount','1');localStorage.removeItem('deadon-countme')}}catch(e){}me()}};me();
 }</script></body></html>
