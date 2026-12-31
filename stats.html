@@ -13,7 +13,7 @@ button{font:20px Hand,cursive;background:#fffdf6;color:var(--ink);border:3px sol
 <div class="card"><div class="m">Last 14 days</div><div id="d"></div></div>
 <div class="card"><p id="me"></p><button id="x"></button><p class="m" id="e" style="margin-top:10px">Numbers update when you reload.</p></div></main>
 <script>{
-const $=i=>document.getElementById(i),NS='deadon-antiquali11-v4',f=v=>v===null?'?':v.toLocaleString('en-US');
+const $=i=>document.getElementById(i),NS='deadon-antiquali11-v5',f=v=>v===null?'?':v.toLocaleString('en-US');
 const get=async k=>{try{const r=await fetch('https://abacus.jasoncameron.dev/get/'+NS+'/'+k,{cache:'no-store'});if(r.status===404)return 0;if(!r.ok)throw 0;return (await r.json()).value}catch(e){$('e').textContent='The counter did not answer. Try again in a minute.';return null}};
 const key=d=>`day-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 (async()=>{for(const k of['visits','people','guesses','from-friend','from-ig','from-yt'])$(k).textContent=f(await get(k));
