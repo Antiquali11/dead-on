@@ -15,6 +15,7 @@ h1{font-size:44px;line-height:1.1}h1 b{font-weight:400;color:var(--red)}
 .tag{display:inline-block;background:var(--y);padding:4px 14px;border-radius:3px;transform:rotate(-2deg);font-size:18px}
 .q{font-size:31px;line-height:1.2;padding:18px 0;text-wrap:balance}
 .mut{color:var(--mut)}
+.ck{display:flex;align-items:center;gap:10px;margin-top:12px;--c:var(--g)}.ck i{flex:1;height:14px;border:2px solid var(--ink);border-radius:5px 8px 4px 7px;background:linear-gradient(var(--c),var(--c)) 0/var(--t,100%) 100% no-repeat}.ck b{font:27px/1 Marker,cursive;width:38px}.ck.low{--c:var(--red);color:var(--red)}
 input{width:100%;font-size:44px;text-align:center;border:3px solid var(--ink);border-radius:8px 4px 10px 5px;padding:6px;background:#fff;color:var(--ink)}
 button,a.b{display:block;width:100%;font:22px Hand,cursive;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:10px 6px 12px 7px;padding:11px;margin-top:12px;cursor:pointer;text-decoration:none}
 button.go{font-size:23px;background:var(--y);box-shadow:4px 5px 0 var(--ink)}button.go:active{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--ink)}
@@ -86,19 +87,32 @@ const score=g=>{const d=Math.abs(g-ans);return d<1e-9?100:Math.min(99,Math.round
 const friend=()=>{const m=/^#beat-(\d+)-(\d+)$/.exec(location.hash);return m&&{d:+m[1],s:Math.min(100,+m[2])}};
 const ring=(r,i)=>{const p=k=>{let d='';for(let a=0;a<=38;a++){const t=a/18*Math.PI+i+k,w=r+Math.sin(a*1.7+i*3+k*5)*1.6;d+=(a?'L':'M')+(125+Math.cos(t)*w).toFixed(1)+' '+(125+Math.sin(t)*w).toFixed(1)}return `<path d="${d}" fill="none" stroke="#1d1b18" stroke-width="${k?1:2.6}" opacity="${k?.5:1}"/>`};return p(0)+p(.4)};
 const ladder=()=>`<div class="lv" aria-label="Difficulty: level ${lvl}, ${LV[lvl-1][0]}">${LV.map((l,i)=>`<span class="${i+1===lvl?'on':''}" style="--c:${l[1]}"><b>${i+1}</b>${l[0]}</span>`).join('')}</div>`;
-function ask(){const c=friend();
- $('app').innerHTML=`<form class="card" id="fm"><span class="tag">${c?c.d===day?`Your friend got ${c.s}. Beat it.`:'Your friend challenged you':'Today’s free shot'}</span>${ladder()}
- <div class="q">${q}</div><input id="g" inputmode="decimal" autocomplete="off" aria-label="Your guess" placeholder="?"><div class="err" id="e" role="alert"></div>
- <button class="go">LOCK IT IN</button><p class="mut" style="margin-top:14px">One guess. The closer you are, the more points you get.</p></form>`;
- $('fm').onsubmit=e=>{e.preventDefault();const v=$('g').value.replace(/[,\s]/g,'');if(!/^\d{1,12}(\.\d+)?$/.test(v)){$('e').textContent='Type a number.';return}$('g').blur();store(+v);hit('guesses');show(true)}}
-function show(fresh){const g=saved.g,p=score(g),c=friend(),col=p>=75?'#177a45':p>0?'#a86500':'#d2321e',off=Math.round(Math.abs(g-ans)*100)/100;
+const SEC=25;let clock=0;
+const T={get(){try{const t=JSON.parse(localStorage.getItem('deadon-clock'));return t&&t.day===day?t.end:0}catch(e){return this.m||0}},set(e){this.m=e;try{localStorage.setItem('deadon-clock',JSON.stringify({day,end:e}))}catch(x){}}};
+const read=()=>{const v=$('g').value.replace(/[,\s]/g,'');return /^\d{1,12}(\.\d+)?$/.test(v)?+v:null};
+const done=v=>{clearInterval(clock);$('g').blur();store(v);if(v!==null)hit('guesses');show(true)};
+const tag=()=>{const c=friend();return `<span class="tag">${c?c.d===day?`Your friend got ${c.s}. Beat it.`:'Your friend challenged you':'Today’s free shot'}</span>${ladder()}`};
+/* the question stays hidden until Start, and a reload does not give the time back */
+function ask(){if(T.get()||T.m)return play();
+ $('app').innerHTML=`<div class="card">${tag()}<div class="q">One question.<br>${SEC} seconds.<br>One guess.</div>
+ <button class="go" id="st">START THE CLOCK</button><p class="mut" style="margin-top:14px">The answer is a number. The closer you are, the more points you get.</p></div>`;
+ $('st').onclick=()=>{T.set(Date.now()+SEC*1000);play()}}
+function play(){const end=T.get()||T.m;clearInterval(clock);
+ $('app').innerHTML=`<form class="card" id="fm">${tag()}
+ <div class="ck" id="ck" role="timer" aria-label="Seconds left"><i></i><b id="s">${SEC}</b></div>
+ <div class="q" style="padding:10px 0 14px">${q}</div><input id="g" inputmode="decimal" autocomplete="off" aria-label="Your guess" placeholder="?"><div class="err" id="e" role="alert"></div>
+ <button class="go">LOCK IT IN</button></form>`;
+ $('fm').onsubmit=e=>{e.preventDefault();if(Date.now()>=end)return done(read());const v=read();if(v===null){$('e').textContent='Type a number.';return}done(v)};
+ const step=()=>{const l=Math.max(0,end-Date.now())/1000;if(!l)return done(read());$('s').textContent=Math.ceil(l);$('ck').style.setProperty('--t',l/SEC*100+'%');$('ck').classList.toggle('low',l<=5)};
+ $('g').focus({preventScroll:true});step();if($('ck'))clock=setInterval(step,200)}
+function show(fresh){const g=saved.g,no=g===null,p=no?0:score(g),c=friend(),col=p>=75?'#177a45':p>0?'#a86500':'#d2321e',off=Math.round(Math.abs(g-ans)*100)/100;
  const rad=p===100?0:12+(100-p)*1.1,a=(g*13+day*47)%360*Math.PI/180;
- const word=p===100?'Dead on!':p>=90?'So close.':p>=75?'Pretty close.':p>=40?'Not bad.':p>0?'Far.':'Way off.';
+ const word=no?'Out of time.':p===100?'Dead on!':p>=90?'So close.':p>=75?'Pretty close.':p>=40?'Not bad.':p>0?'Far.':'Way off.';
  $('app').innerHTML=`<div class="card"><div class="mut"><span class="tag" style="background:${LV[lvl-1][1]};color:var(--ink)">Level ${lvl}: ${LV[lvl-1][0]}</span><br>${q}</div>
- <svg viewBox="0 0 250 250" role="img" aria-label="Your guess on the target">${[115,88,61,34].map(ring).join('')}<circle cx="125" cy="125" r="11" fill="#d2321e"/><g class="${fresh?'shot':''}"><circle cx="${125+Math.cos(a)*rad}" cy="${125+Math.sin(a)*rad}" r="10" fill="${col}" stroke="#1d1b18" stroke-width="3"/></g></svg>
- <div class="two"><div>answer<b class="n">${f(ans)}</b></div><div>you<b class="n">${f(g)}</b></div></div>
+ <svg viewBox="0 0 250 250" role="img" aria-label="Your guess on the target">${[115,88,61,34].map(ring).join('')}<circle cx="125" cy="125" r="11" fill="#d2321e"/><g class="${fresh?'shot':''}"${no?' style="display:none"':''}><circle cx="${125+Math.cos(a)*rad}" cy="${125+Math.sin(a)*rad}" r="10" fill="${col}" stroke="#1d1b18" stroke-width="3"/></g></svg>
+ <div class="two"><div>answer<b class="n">${f(ans)}</b></div><div>you<b class="n">${no?'no guess':f(g)}</b></div></div>
  <div class="big" style="color:${col}">${p}<span style="font-size:26px;color:var(--mut)"> / 100</span></div>
- <div class="word">${word}${off?` <span style="font:20px Hand,cursive;color:var(--mut)">Off by ${f(off)}</span>`:''}</div>
+ <div class="word">${word}${off&&!no?` <span style="font:20px Hand,cursive;color:var(--mut)">Off by ${f(off)}</span>`:''}</div>
  ${c&&c.d===day?`<div class="word" style="color:${p>c.s?'#177a45':'#d2321e'}">${p>c.s?`You beat your friend’s ${c.s}!`:p===c.s?`Tied with your friend at ${c.s}.`:`${c.s-p} short of your friend.`}</div>`:''}
  <p style="margin-top:6px">${fact}</p>
  <button class="go" id="ch">CHALLENGE A FRIEND</button><textarea id="tx" rows="3" hidden aria-label="Challenge to copy"></textarea></div>
@@ -111,7 +125,7 @@ function show(fresh){const g=saved.g,p=score(g),c=friend(),col=p>=75?'#177a45':p
  const tick=()=>{const x=new Date(),s=Math.max(0,(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-x)/1000|0);if(!s)return location.reload();$('cd').textContent=[s/3600|0,s%3600/60|0,s%60].map(z=>String(z).padStart(2,'0')).join(':')};tick();setInterval(tick,1000)}
 /* anonymous counters, read by stats.html. Nothing about the player is sent. */
 try{if(location.search==='?me')localStorage.setItem('deadon-nocount','1')}catch(e){}
-const NS='deadon-antiquali11-v3',bot=navigator.webdriver||/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse/i.test(navigator.userAgent),on=!bot&&/github\.io$|^(www\.)?deadon/.test(location.hostname);
+const NS='deadon-antiquali11-v4',bot=navigator.webdriver||/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse/i.test(navigator.userAgent),on=!bot&&/github\.io$|^(www\.)?deadon/.test(location.hostname);
 function hit(k){try{if(on&&!localStorage.getItem('deadon-nocount'))fetch('https://abacus.jasoncameron.dev/hit/'+NS+'/'+k,{cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
 const stampDay=`${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}`;
 /* a visit counts once the page has really been on screen for a second */
@@ -123,5 +137,5 @@ const wait=()=>setTimeout(count,1000);wait();document.addEventListener('visibili
 const go=()=>saved&&saved.day===day?show(false):ask();
 const hot=window.claude&&window.claude.hot;go();
 if(hot){hot.snapshot&&hot.snapshot(()=>({v:$('g')?$('g').value:''}));hot.ready&&hot.ready(d=>{if(d&&d.v&&$('g'))$('g').value=d.v})}
-addEventListener('hashchange',()=>{if(!(saved&&saved.day===day))ask()});
+addEventListener('hashchange',()=>{if(!(saved&&saved.day===day)&&!$('fm'))ask()});
 }</script></body></html>
